@@ -1,0 +1,46 @@
+/* `SCROLL_FADE_MASK`'s ends, in from the edge: none at rest, the top one
+   growing in as the list is scrolled from its top, the bottom one going as
+   it reaches its end (its own scroll, `scroll(self)`), so the first and
+   last rows are never washed out while nothing is hidden there. Where
+   that isn't supported, or the box doesn't scroll, no fade. */
+@property --scroll-fade-top {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --scroll-fade-bottom {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes scroll-fade-top {
+    from {
+        --scroll-fade-top: 0px;
+    }
+    to {
+        --scroll-fade-top: 1rem;
+    }
+}
+
+@keyframes scroll-fade-bottom {
+    from {
+        --scroll-fade-bottom: 1rem;
+    }
+    to {
+        --scroll-fade-bottom: 0px;
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .scroll-fade {
+        animation:
+            scroll-fade-top linear both,
+            scroll-fade-bottom linear both;
+        animation-timeline: scroll(self), scroll(self);
+        animation-range:
+            0 1rem,
+            calc(100% - 1rem) 100%;
+    }
+}

@@ -1,0 +1,1717 @@
+/* Drawio's styles: Tailwind, then the theme its components are written
+   for (colours, text styles, radii), then Drawio's own plain look on top. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Big screen that is also tall enough to fit height-filling grids (e.g. the
+   onboarding style grid) without a scrollbar. Shorter big screens keep scroll. */
+@custom-variant big-fit (@media (min-width: 1024px) and (min-height: 900px));
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    --text-xs: 12px;
+    --text-sm: 14px;
+    --text-base: 16px;
+    /* Off, so `text-lg` and up can't bring Tailwind's own sizes back: past
+       16px the app uses the text styles below. */
+    --text-lg: initial;
+    --text-xl: initial;
+    --text-2xl: initial;
+    --text-3xl: initial;
+    --text-4xl: initial;
+    --text-5xl: initial;
+    --text-6xl: initial;
+    --text-7xl: initial;
+    --text-8xl: initial;
+    --text-9xl: initial;
+
+    /* Sizes of what keeps its own look: client pages, people's own content
+       and the live clocks (src/test/kept-type.mjs). Not for app screens,
+       which use the text styles below (`@utility text-title`, …). The large
+       ones follow the base, as they always did there. */
+    --text-kept-lg: 20px;
+    --text-kept-lg--line-height: calc(1.75 / 1.125);
+    --text-kept-xl: 22px;
+    --text-kept-xl--line-height: calc(1.75 / 1.25);
+    --text-kept-2xl: 1.5rem;
+    --text-kept-2xl--line-height: calc(2 / 1.5);
+    --text-kept-3xl: 1.875rem;
+    --text-kept-3xl--line-height: calc(2.25 / 1.875);
+    --text-kept-4xl: 2.25rem;
+    --text-kept-4xl--line-height: calc(2.5 / 2.25);
+    --text-kept-5xl: 3rem;
+    --text-kept-5xl--line-height: 1;
+    --text-kept-6xl: 3.75rem;
+    --text-kept-6xl--line-height: 1;
+    --text-kept-7xl: 4.5rem;
+    --text-kept-7xl--line-height: 1;
+    --text-kept-8xl: 6rem;
+    --text-kept-8xl--line-height: 1;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    /* Device safe-area insets (notch / status bar / gesture nav). Non-zero only
+       on native Capacitor builds where the WebView is drawn edge-to-edge
+       (Android 15+ / targetSdk 35+ force this); resolve to 0 on web/desktop.
+       Requires `viewport-fit=cover` in index.html. Kept in the non-inline
+       @theme block so both the spacing utilities (pt-safe-top, pb-safe-bottom,
+       pl-safe-left, pr-safe-right) AND the emitted :root custom properties
+       (var(--spacing-safe-*), used in calc()) are available. */
+    --spacing-safe-top: env(safe-area-inset-top, 0px);
+    --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --spacing-safe-left: env(safe-area-inset-left, 0px);
+    --spacing-safe-right: env(safe-area-inset-right, 0px);
+
+    /* Indeterminate (infinite) progress bar: a partial fill sliding L→R. */
+    --animate-progress-indeterminate: progress-indeterminate 1.2s ease-in-out
+        infinite;
+    @keyframes progress-indeterminate {
+        0% {
+            transform: translateX(-100%);
+        }
+        100% {
+            transform: translateX(400%);
+        }
+    }
+
+    /* PzazSkeleton shimmer: a lighter band sweeping across the brand-purple
+       placeholder. The gradient (theme vars) is 200% wide; sliding its
+       position by -200% loops it seamlessly. */
+    --animate-skeleton: skeleton 1.6s linear infinite;
+    @keyframes skeleton {
+        from {
+            background-position: 200% 0;
+        }
+        to {
+            background-position: -200% 0;
+        }
+    }
+
+    /* Summary-audio "sound vibration" bar: one bar pulsing on scaleY. The
+       three bars stagger via per-bar animation-delay at the call site;
+       color comes from bg-current, so the animation stays theme-agnostic. */
+    --animate-sound-bar: sound-bar 0.9s ease-in-out infinite;
+    @keyframes sound-bar {
+        0%,
+        100% {
+            transform: scaleY(0.4);
+        }
+        50% {
+            transform: scaleY(1);
+        }
+    }
+
+    /* Story Map connector line drawing itself from the script box to the
+       shot card. The path sets pathLength=1 + stroke-dasharray=1, so the
+       offset runs over the whole curve whatever its real length. */
+    --animate-shot-link-draw: shot-link-draw 320ms ease-out both;
+    @keyframes shot-link-draw {
+        from {
+            stroke-dashoffset: 1;
+        }
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+
+    /* Rendering/uploading animation over a shot image. The 300ms delay lets
+       the image underneath fade out first (duration-300 on the image), so
+       the two never cross-fade. `both` keeps it hidden during the delay. */
+    /* "Play circled takes": the bar under a picture or board filling up
+       until the next shot. Its length is set at the call site; pausing the
+       animation pauses the reel. */
+    --animate-reel-countdown: reel-countdown 4s linear both;
+    @keyframes reel-countdown {
+        from {
+            transform: scaleX(0);
+        }
+        to {
+            transform: scaleX(1);
+        }
+    }
+
+    /* The Hypno loading face (PzazLoader): the head bobs while each eye
+       swirls two full turns, both every 2s. They move HTML boxes, not
+       shapes inside an animated picture, so the browser runs them off the
+       main thread and they stay smooth while a page is busy loading. Same
+       motion as the first-paint face in preboot-loader.html. */
+    --animate-pzaz-face-bob: pzaz-face-bob 2s linear infinite;
+    @keyframes pzaz-face-bob {
+        0%,
+        100% {
+            animation-timing-function: ease-in-out;
+            transform: translateY(0) rotate(0rad) scale(1);
+        }
+        25% {
+            animation-timing-function: ease-in-out;
+            transform: translateY(-5px) rotate(0.052rad) scale(1.04);
+        }
+        50% {
+            animation-timing-function: ease-in-out;
+            transform: translateY(0) rotate(-0.044rad) scale(0.99);
+        }
+        75% {
+            animation-timing-function: ease-in-out;
+            transform: translateY(-3px) rotate(0.026rad) scale(1.025);
+        }
+    }
+    --animate-pzaz-face-eye: pzaz-face-eye 2s cubic-bezier(0.5, 0, 0.5, 1)
+        infinite;
+    @keyframes pzaz-face-eye {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(-720deg);
+        }
+    }
+
+    /* The white circle behind the loading face (PzazLoader `circle`)
+       breathes in time with the bob, and two rings ripple out of it, each
+       growing and fading over one 2s cycle, half a cycle apart. */
+    --animate-pzaz-face-pulse: pzaz-face-pulse 2s ease-in-out infinite;
+    @keyframes pzaz-face-pulse {
+        0%,
+        100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.05);
+        }
+    }
+    --animate-pzaz-face-ring: pzaz-face-ring 2s ease-out infinite;
+    @keyframes pzaz-face-ring {
+        from {
+            opacity: 0.7;
+            transform: scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: scale(1.7);
+        }
+    }
+
+    /* The Create tab's option icons while their tile is pointed at
+       (`ShotOptionIcons.tsx`, storyboard-motion.md "Create's options"):
+       Describe your shot's pen writes a scribble, its tip on the ink's
+       end (both on the same path, same timing), holds, then lifts and goes
+       back as the ink fades; Camera & post edit's
+       recording light blinks; Dialogue & extras' two bubbles swell in turn,
+       as if talking. */
+    --animate-option-pen-write: option-pen-write 2.4s ease-in-out infinite;
+    @keyframes option-pen-write {
+        0% {
+            offset-distance: 0%;
+            transform: translateY(0);
+        }
+        60%,
+        80% {
+            offset-distance: 100%;
+            transform: translateY(0);
+        }
+        90% {
+            offset-distance: 100%;
+            transform: translateY(-3px);
+        }
+        100% {
+            offset-distance: 0%;
+            transform: translateY(0);
+        }
+    }
+    --animate-option-scribble-ink: option-scribble-ink 2.4s ease-in-out infinite;
+    @keyframes option-scribble-ink {
+        0% {
+            stroke-dashoffset: 1;
+            opacity: 1;
+        }
+        60%,
+        80% {
+            stroke-dashoffset: 0;
+            opacity: 1;
+        }
+        90%,
+        100% {
+            stroke-dashoffset: 0;
+            opacity: 0;
+        }
+    }
+    --animate-option-rec: option-rec 1s steps(1) infinite;
+    @keyframes option-rec {
+        0% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0;
+        }
+    }
+    --animate-option-talk: option-talk 0.8s ease-in-out infinite;
+    @keyframes option-talk {
+        0%,
+        100% {
+            transform: scale(1) rotate(0deg);
+        }
+        50% {
+            transform: scale(1.12) rotate(-4deg);
+        }
+    }
+
+    /* Draw a shot's Guides tile icon while pointed at
+       (`DrawOptionIcons.tsx`): each third's line draws itself in again. */
+    --animate-draw-guide-in: draw-guide-in 500ms ease-out both;
+    @keyframes draw-guide-in {
+        0% {
+            stroke-dashoffset: 1;
+        }
+        100% {
+            stroke-dashoffset: 0;
+        }
+    }
+
+    --animate-render-fade-in: render-fade-in 300ms ease-out 300ms both;
+    @keyframes render-fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    /* Slides preview: stepping to the next/previous shot slides the old one
+       out one side while the new one slides in from the other. */
+    --animate-shot-in-from-right: shot-in-from-right 400ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-shot-in-from-left: shot-in-from-left 400ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-shot-out-to-left: shot-out-to-left 400ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-shot-out-to-right: shot-out-to-right 400ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+    @keyframes shot-in-from-right {
+        from {
+            transform: translateX(100%);
+        }
+        to {
+            transform: translateX(0);
+        }
+    }
+    @keyframes shot-in-from-left {
+        from {
+            transform: translateX(-100%);
+        }
+        to {
+            transform: translateX(0);
+        }
+    }
+    @keyframes shot-out-to-left {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(-100%);
+        }
+    }
+    @keyframes shot-out-to-right {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(100%);
+        }
+    }
+
+    /* Shot details: picking Shot, Design, Filters or Camera slides the panel
+       in from the side the menu's thumb moves towards, in step with it, as
+       the old one slides out the other side, fading. */
+    --animate-panel-in-from-right: shot-in-from-right 700ms ease-in-out both;
+    --animate-panel-in-from-left: shot-in-from-left 700ms ease-in-out both;
+    --animate-panel-out-to-left: panel-out-to-left 700ms ease-in-out both;
+    --animate-panel-out-to-right: panel-out-to-right 700ms ease-in-out both;
+    @keyframes panel-out-to-left {
+        to {
+            opacity: 0;
+            transform: translateX(-100%);
+        }
+    }
+    @keyframes panel-out-to-right {
+        to {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+    }
+    /* Dialogue, Motion and History fade their panel in instead. */
+    --animate-panel-fade-in: panel-fade-in 400ms ease-out both;
+    @keyframes panel-fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    /* What's new intro: the logo wiggles while "See what's new" shows. */
+    --animate-wn-wiggle: wn-wiggle 0.9s ease-in-out 2;
+    @keyframes wn-wiggle {
+        0%,
+        100% {
+            transform: rotate(0deg);
+        }
+        20% {
+            transform: rotate(-8deg);
+        }
+        40% {
+            transform: rotate(7deg);
+        }
+        60% {
+            transform: rotate(-5deg);
+        }
+        80% {
+            transform: rotate(3deg);
+        }
+    }
+
+    /* Shot page: the hand on a location's "360°" / "Panorama" tag sways
+       side to side, saying the picture can be dragged to look around. */
+    --animate-drag-hint: drag-hint 1.6s ease-in-out infinite;
+    @keyframes drag-hint {
+        0%,
+        100% {
+            transform: translateX(0);
+        }
+        25% {
+            transform: translateX(-3px);
+        }
+        75% {
+            transform: translateX(3px);
+        }
+    }
+
+    /* Characters: a face band flips in like a page of the flip book. */
+    --animate-character-flip: character-flip 220ms ease-out;
+    @keyframes character-flip {
+        from {
+            transform: scaleY(0.05);
+            opacity: 0.3;
+        }
+        to {
+            transform: scaleY(1);
+            opacity: 1;
+        }
+    }
+
+    /* Onboarding panel motion (docs/builder/onboarding-panels.md): the card
+       springs up with a little overshoot and settles, and its grey line,
+       title, sentence and buttons rise one after another. */
+    --animate-coach-spring-in: coach-spring-in 620ms
+        cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    --animate-coach-rise: coach-rise 460ms cubic-bezier(0.34, 1.56, 0.64, 1)
+        backwards;
+    @keyframes coach-spring-in {
+        0% {
+            opacity: 0;
+            transform: translateY(28px) scale(0.92);
+        }
+        45% {
+            opacity: 1;
+            transform: translateY(-6px) scale(1.015);
+        }
+        70% {
+            transform: translateY(2px) scale(0.997);
+        }
+        100% {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes coach-rise {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* Design Collection motion, calm (no overshoot, unlike Chat's): cards
+       fade and rise a few pixels into place, staggered by an inline
+       animation-delay (CollectionRow). `backwards` keeps a delayed card
+       hidden until its turn. Used behind motion-safe: only. */
+    --animate-design-card-in: design-card-in 380ms
+        cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    @keyframes design-card-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* Face lab (docs/builder/face-lab-motion.md): while a face is made, each
+       sphere in the vessel circles a few pixels (each starting at its own
+       point, by a negative inline animation-delay) and the vessel glows in
+       purple. The brief and the two faces come in with design-card-in.
+       Used behind motion-safe: only. */
+    --animate-face-lab-swirl: face-lab-swirl 2.4s linear infinite;
+    @keyframes face-lab-swirl {
+        from {
+            transform: rotate(0deg) translateX(6px) rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg) translateX(6px) rotate(-360deg);
+        }
+    }
+    --animate-face-lab-glow: face-lab-glow 1.8s ease-in-out infinite alternate;
+    @keyframes face-lab-glow {
+        from {
+            box-shadow: 0 0 0 0
+                color-mix(in srgb, var(--purple) 0%, transparent);
+        }
+        to {
+            box-shadow: 0 0 24px 4px
+                color-mix(in srgb, var(--purple) 35%, transparent);
+        }
+    }
+
+    /* Shooting Calendar motion, calm like Design's: moving to the next or
+       previous week, day or month glides the dates in from that side; a
+       block or the picked date's tint fades in. Behind motion-safe: only. */
+    --animate-calendar-in-next: calendar-in-next 320ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-calendar-in-prev: calendar-in-prev 320ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-calendar-pop-in: calendar-pop-in 260ms
+        cubic-bezier(0.22, 1, 0.36, 1) both;
+    @keyframes calendar-in-next {
+        from {
+            opacity: 0;
+            transform: translateX(16px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes calendar-in-prev {
+        from {
+            opacity: 0;
+            transform: translateX(-16px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes calendar-pop-in {
+        from {
+            opacity: 0;
+            transform: scale(0.97);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* Chat motion (docs/builder/chat-motion.md), playful: columns spring in
+       with a slight overshoot and open up their space so neighbours glide
+       aside; closing fades and slides them out, then collapses the space
+       (and the deck gap, via --chat-collapse-gap) so neighbours glide in.
+       The out duration must match CHAT_CLOSE_MS in
+       pages/chat/lib/closingChatsStore.ts. A widened chat sets
+       --chat-column-max to its own width (plus room for the glow). */
+    --animate-chat-column-in: chat-column-in 420ms
+        cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    --animate-chat-column-out: chat-column-out 300ms ease-in forwards;
+    --animate-chat-fade-in: chat-fade-in 320ms ease-out backwards;
+    @keyframes chat-column-in {
+        0% {
+            opacity: 0;
+            transform: translateX(-24px) scale(0.94);
+            max-width: 0;
+        }
+        40% {
+            max-width: var(--chat-column-max, 320px);
+        }
+        100% {
+            opacity: 1;
+            transform: none;
+            max-width: var(--chat-column-max, 320px);
+        }
+    }
+    @keyframes chat-column-out {
+        0% {
+            opacity: 1;
+            transform: none;
+            max-width: var(--chat-column-max, 320px);
+        }
+        55% {
+            opacity: 0;
+            transform: translateX(-24px) scale(0.94);
+            max-width: var(--chat-column-max, 320px);
+        }
+        100% {
+            opacity: 0;
+            transform: translateX(-24px) scale(0.94);
+            max-width: 0;
+            padding-inline: 0;
+            margin-inline-end: var(--chat-collapse-gap, 0px);
+        }
+    }
+    @keyframes chat-fade-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* The top bar of Script, Board and Slides: on opening the page, its
+       contents fade in and drift gently into place (the white bar and its
+       line stay; PzazTopBarPlaceholder holds them while the page loads). */
+    --animate-top-bar-in: top-bar-in 500ms cubic-bezier(0.22, 1, 0.36, 1)
+        backwards;
+    @keyframes top-bar-in {
+        from {
+            opacity: 0;
+            transform: translateY(-3px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* A message arriving while the chat is open eases up into place with a
+       small springy overshoot (grows from its own side: origin per row). */
+    --animate-chat-message-in: chat-message-in 380ms
+        cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    @keyframes chat-message-in {
+        from {
+            opacity: 0;
+            transform: translateY(12px) scale(0.94);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* Voice: the recording bar springs up into the composer; the mic badge
+       swells softly and sends out a fading red ring while it records. */
+    --animate-chat-recorder-in: chat-recorder-in 380ms
+        cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    --animate-chat-mic-pulse: chat-mic-pulse 1.4s ease-out infinite;
+    @keyframes chat-recorder-in {
+        from {
+            opacity: 0;
+            transform: translateY(14px) scale(0.97);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes chat-mic-pulse {
+        0% {
+            transform: scale(1);
+            box-shadow: 0 0 0 0
+                color-mix(in srgb, var(--error-bright) 45%, transparent);
+        }
+        40% {
+            transform: scale(1.1);
+        }
+        100% {
+            transform: scale(1);
+            box-shadow: 0 0 0 10px
+                color-mix(in srgb, var(--error-bright) 0%, transparent);
+        }
+    }
+
+    /* Reactions: the emoji picker springs out of its button (origin from
+       Radix), its emojis pop in one after another; a new reaction chip pops
+       in, a changed count bumps (two identical keyframes, alternated, so
+       every change replays), and a removed chip shrinks away. */
+    --animate-chat-picker-in: chat-picker-in 280ms
+        cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    --animate-chat-picker-out: chat-picker-out 150ms ease-in forwards;
+    --animate-chat-emoji-pop: chat-emoji-pop 320ms
+        cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    --animate-chat-chip-in: chat-emoji-pop 360ms
+        cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    --animate-chat-chip-out: chat-chip-out 220ms ease-in forwards;
+    --animate-chat-count-bump-a: chat-count-bump-a 360ms
+        cubic-bezier(0.34, 1.56, 0.64, 1);
+    --animate-chat-count-bump-b: chat-count-bump-b 360ms
+        cubic-bezier(0.34, 1.56, 0.64, 1);
+    @keyframes chat-picker-in {
+        from {
+            opacity: 0;
+            transform: scale(0.6);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes chat-picker-out {
+        to {
+            opacity: 0;
+            transform: scale(0.85);
+        }
+    }
+    @keyframes chat-emoji-pop {
+        from {
+            opacity: 0;
+            transform: scale(0.3);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes chat-chip-out {
+        from {
+            max-width: 4rem;
+        }
+        to {
+            opacity: 0;
+            transform: scale(0.3);
+            max-width: 0;
+        }
+    }
+    @keyframes chat-count-bump-a {
+        40% {
+            transform: scale(1.3);
+        }
+    }
+    @keyframes chat-count-bump-b {
+        40% {
+            transform: scale(1.3);
+        }
+    }
+
+    /* "… is typing": three dots hop in turn (stagger with animation-delay). */
+    --animate-chat-typing-dot: chat-typing-dot 1.2s ease-in-out infinite;
+    @keyframes chat-typing-dot {
+        0%,
+        60%,
+        100% {
+            transform: translateY(0);
+            opacity: 0.4;
+        }
+        30% {
+            transform: translateY(-3px);
+            opacity: 1;
+        }
+    }
+}
+
+:root {
+    /* Design tokens (defaults; override at runtime for API themes) */
+    /* The palette: 13 brand, pink and neutral colours. Every older brand,
+       pink or neutral name below points at one of these; the older names
+       stay so themes saved in admin, which override them, still apply. */
+    --ink: #20124d; /* side nav, headings, dark surfaces, strong figures */
+    --purple: #5c28a4; /* primary buttons, links, active states, icons */
+    --purple-soft: #a48de5; /* card borders, avatars, block highlight */
+    --lilac: #e3d6f5; /* selected states, chips, breadcrumb, meter tracks */
+    --paper: #f7f2fd; /* page backgrounds, tiles, table and list backgrounds */
+    --pink: #ef6f9b; /* logo, decorative fills, credit ring; never text */
+    --pink-strong: #d9137a; /* pink text, outlined pink buttons, pink badges with white text */
+    --pink-tint: #ffddf7; /* pink pill and badge backgrounds */
+    --white: #ffffff; /* cards, panels, text on dark */
+    --text: #3e3a4d; /* body text */
+    --text-muted: #656171; /* secondary text, meta lines, table headers, labels */
+    --subtle: #989ba0; /* placeholders, disabled, labelled icons; never readable text */
+    --line: #eceaf2; /* borders, dividers, hairlines, segmented-control tracks */
+    --full-white: var(--white);
+    /* Text/icons on surfaces that stay dark in every theme (the rail, media
+       overlays). Dark themes turn --full-white and --white dark; this one
+       stays light, so it is the palette's white as a value, not a link. */
+    --on-dark: #ffffff;
+    /* Softer on-dark for the rail avatar's initials, and the background for
+       media frames, players, dark cards and dark slides (pair it with on-dark
+       text). These are fallbacks (the palette's paper and ink, as values: a
+       dark theme turns --paper dark and --ink light); the @supports block
+       after :root derives them from the theme's own colours. */
+    --on-dark-soft: #f7f2fd;
+    --dark-surface: #20124d;
+    /* The side menu (rail): the palette's ink as a value, in every theme, so
+       a theme's own dark doesn't change it. A theme can still set it. */
+    --side-menu: #20124d;
+    --accent-dark-400: var(--ink);
+    --accent-dark-600: var(--ink);
+    --accent-light-100: #e7fff3ff;
+    --accent-light-50: #fffaeaff;
+    --chat-own-bubble: #fff8ecff;
+    /* Every brand pink is the project button's pink (top left, on request). */
+    --accent-midtone-100: var(--pink-strong); /* pink text and outlines */
+    --accent-midtone-200: var(--pink-strong);
+    /* The AI gradient (Render, Generate, Storyboard drawn · Open board):
+       strong pink to pink. */
+    --hypno-ai-from: var(--pink-strong);
+    --hypno-ai-to: var(--pink);
+    /* Pink tint behind a recommended option (onboarding panels) and the
+       lined script's covered text. Mixed into the theme's surface (about
+       #fff4fa on white) so dark themes get a dark tint under their light
+       text, not a near-white one. */
+    --accent-pink-tint: color-mix(
+        in srgb,
+        var(--accent-midtone-100) 5%,
+        var(--full-white)
+    );
+    /* Slides pages (A4 / Letter documents, screen presentations): ink, body
+       and muted text, rules and frame borders on a white page; the dark
+       slide theme; and the shot-number badge, in the shot-number colours. */
+    --slides-page-paper: var(--white);
+    --slides-page-ink: var(--ink);
+    --slides-page-body: var(--text);
+    --slides-page-muted: var(--text-muted);
+    --slides-page-rule: var(--lilac);
+    --slides-page-frame: var(--purple-soft);
+    --slides-page-frame-fill: var(--paper);
+    --slides-page-dark-paper: var(--ink);
+    --slides-page-dark-ink: var(--white);
+    --slides-page-dark-body: #e3dcf7;
+    --slides-page-dark-frame: var(--ink);
+    --slides-page-badge: var(--shot-number-tag);
+    --slides-page-badge-ink: var(--shot-number-tag-ink);
+    /* The COPYRIGHT watermark across a page, drawn half-transparent. */
+    --slides-page-watermark: #808080;
+    /* The same pages printed in black and white (the Export PDF choice). */
+    --slides-page-grey-ink: #111111;
+    --slides-page-grey-body: #3d3d3d;
+    --slides-page-grey-muted: #666666;
+    --slides-page-grey-rule: #dddddd;
+    --slides-page-grey-frame: #c4c4c4;
+    --slides-page-grey-frame-fill: #f2f2f2;
+    --slides-page-grey-badge: #222222;
+    --slides-page-grey-dark-paper: #1a1a1a;
+    --slides-page-grey-dark-body: #e0e0e0;
+    --slides-page-grey-dark-frame: #3a3a3a;
+    /* The onboarding's one quiet card (OnboardingCard): title and outlines,
+       secondary text, card border and dividers, the card, and the one pink
+       button. Dark themes use their own dark colours instead, see the rule
+       after :root. */
+    --onb-ink: #20124d;
+    --onb-muted: #656171;
+    --onb-line: #e6e2ec;
+    --onb-card: #ffffff;
+    --onb-accent: #d81b7a;
+    /* Board render-wait screen (onboarding "Format wall"): the navy of the
+       empty frames and small pictures, and the format tags' pink. */
+    --render-wait-navy-2: var(--ink);
+    --render-wait-tag: #f9a8cf;
+    --accent-midtone-300: #ffd600ff;
+    --accent-midtone-500: var(--purple);
+    /* Readable grey; placeholders and disabled use subtle. */
+    --primary-dark-300: var(--text-muted);
+    --primary-dark-800: var(--text);
+    --primary-dark-900: var(--ink);
+    --primary-light-100: var(--lilac);
+    --primary-light-200: var(--purple-soft);
+    /* Light brand-pink tint (selected tiles, promo banners); same default as
+       --semantic-error-50 but themed independently of error states. */
+    --primary-midtone-50: var(--pink-tint);
+    --primary-midtone-300: var(--pink);
+    --primary-midtone-500: var(--purple);
+    --primary-midtone-800: var(--pink);
+    --secondary-midtone-300: var(--purple-soft);
+    --secondary-midtone-400: var(--purple-soft);
+    --secondary-midtone-600: var(--purple);
+    --semantic-error-50: #ffddf7ff;
+    --semantic-error-500: #ed464bff;
+    --semantic-success-50: #f6fcfcff;
+    --semantic-success-500: #23bebeff;
+    --semantic-warning-50: #fff8ecff;
+    --semantic-warning-500: #f37617ff;
+    /* Status colours, per kind: the readable one for words, icons and
+       white-text badges (4.5:1 or more on white and on its tint), a bright
+       one for dots, bars and outlines, and a pale one for backgrounds.
+       Errors have no tint: error messages sit on white with a strong pink
+       outline. Dark themes (data-theme-tone="dark") use their own
+       --semantic-* colours instead, see the rule after :root. The
+       --semantic-* names above stay only as stand-ins, without utilities:
+       saved themes set them, dark themes take their status colours from
+       them, and script tags, comments and other non-status colours read
+       them directly. */
+    --error: var(--pink-strong);
+    --error-bright: var(--pink-strong);
+    --warning: #8a4b00ff;
+    --warning-bright: #f37617ff;
+    --warning-tint: #fff4e5ff;
+    --success: #0e7148ff;
+    --success-bright: #12a067ff;
+    --success-tint: #e6f6eeff;
+    --info: #2a5aa8ff;
+    --info-bright: #2a5aa8ff;
+    --info-tint: #e2ecfbff;
+    /* Aura colours (character preview restyle design): the glow behind a
+       character for each Theme feeling, and the frost tint. The same in
+       every theme; never text, never under text, never an outline. Iron to
+       Decay aren't in the design yet and were picked to fit their names.
+       Used as var(--aura-*), with no colour utility, until the design system
+       (tokens.json) has them. */
+    --aura-fire: #ff8a3dff;
+    --aura-winter: #7fb3ffff;
+    --aura-frost: #7fb3ffff;
+    --aura-sea: #3fa7c9ff;
+    --aura-forest: #4faf7aff;
+    --aura-gold: #f2b705ff;
+    --aura-moon: #a48de5ff;
+    --aura-blood: #d94a5bff;
+    --aura-iron: #8a93a6ff;
+    --aura-dawn: #ffa9a3ff;
+    --aura-storm: #5b6b8cff;
+    --aura-desert: #e0a560ff;
+    --aura-smoke: #a3a0adff;
+    --aura-ash: #c4bfc9ff;
+    --aura-rust: #b5582cff;
+    --aura-decay: #8f9a4bff;
+    /* The pre-render shot card (its design): the
+       amber outline of a setting that contradicts another (its pills use
+       the warning colours). Its backdrop, outline and tint are paper and
+       lilac. */
+    --pre-render-warning: #e6a31eff;
+    /* The colours to draw in on a shot's picture, from its comments, and
+       Draw a shot's brushes (black is where they start). */
+    --drawing-black: #000000;
+    --drawing-pink: var(--pink-strong);
+    --drawing-purple: var(--purple);
+    --drawing-red: var(--semantic-error-500);
+    --drawing-green: var(--success-bright);
+    --drawing-blue: var(--info-bright);
+    /* Shot-number tags (1.1, 12A…) everywhere, and the outline of the
+       Story view's pictures: the light purple of the storyboard name chip,
+       with its purple text (on request). */
+    --shot-number-tag: var(--lilac);
+    --shot-number-tag-ink: var(--purple);
+    /* The studio overview map (Projects page with no projects): the dark
+       app panels, their inset rows, the Teleprompter's screen, the curved
+       lines between panels, and the Mood Boards sample swatches. */
+    --studio-map-panel: var(--ink);
+    --studio-map-inset: color-mix(
+        in srgb,
+        var(--on-dark) 8%,
+        var(--studio-map-panel)
+    );
+    --studio-map-screen: #000000ff;
+    --studio-map-line: var(--primary-light-200);
+    --studio-map-swatch-1: #4a5560ff;
+    --studio-map-swatch-2: #8fa3b8ff;
+    --studio-map-swatch-3: #c99f6eff;
+    --studio-map-swatch-4: #e9e1d3ff;
+    /* Live co-editing: one colour per person (avatar, caret, name flag,
+       selection tint). Their own set, as in the collaboration design (teal,
+       orange, lavender, yellow…): never a brand colour, so people are
+       never confused with the app's own buttons and marks. See
+       editor/script/model/presenceColors.ts. */
+    --presence-1: #1fa8a0ff;
+    --presence-2: #f28c28ff;
+    --presence-3: #9b7fd9ff;
+    --presence-4: #f4c430ff;
+    --presence-5: #2f80edff;
+    --presence-6: #43a047ff;
+    --presence-7: #ff7043ff;
+    --presence-8: #8d6e63ff;
+    /* Text on a presence colour (dark on the yellow one). */
+    --presence-foreground: var(--on-dark);
+    --presence-foreground-on-light: #3d3000ff;
+    /* Revision set colours (White, Blue, Pink, …: the standard page
+       colours, as Final Draft's), for the set's square and tint in the top
+       bar's chip and the History tab: pages/script/model/revisionColors.ts. */
+    --revision-white: #ffffffff;
+    --revision-blue: #99ccffff;
+    --revision-pink: #ffcce6ff;
+    --revision-yellow: #ffff99ff;
+    --revision-green: #ccffccff;
+    --revision-goldenrod: #ffd966ff;
+    --revision-buff: #f0dc82ff;
+    --revision-salmon: #ffa07aff;
+    --revision-cherry: #de3163ff;
+
+    /* Script comments: the soft highlight on commented words, and the
+       stronger one on the comment that's open in the panel. */
+    --comment-highlight: color-mix(
+        in srgb,
+        var(--semantic-warning-500) 18%,
+        transparent
+    );
+    --comment-highlight-active: color-mix(
+        in srgb,
+        var(--semantic-warning-500) 38%,
+        transparent
+    );
+    --comment-underline: var(--semantic-warning-500);
+    /* Script words a shot is linked to: a darker yellow than the shot
+       block (--semantic-warning-50) they sit in. */
+    --shot-text-mark: color-mix(
+        in srgb,
+        var(--accent-midtone-300) 40%,
+        transparent
+    );
+    /* Staff-only "Manage What's new" link: a vivid "go" green. */
+    --manage-green: #12a83eff;
+    --manage-green-hover: #0e8f34ff;
+    /* Green star on Alpha-only features (not live to customers). */
+    --alpha-star: #12a83eff;
+    /* Orange star on Beta features (live to customers, still being finished). */
+    --beta-star: var(--warning-bright);
+    /* Pink star on internal test tools (the Admin bar's TEST TOOLS). */
+    --test-star: var(--accent-midtone-100);
+    /* The Orbit control's three handles (shot page, Camera tab): round the
+       subject, up and down, in and out. */
+    --orbit-azimuth: var(--link);
+    --orbit-elevation: var(--accent-midtone-100);
+    --orbit-distance: var(--semantic-warning-500);
+    --surface-light-50: var(--paper);
+    --surface-light-100: var(--paper);
+    --surface-light-200: var(--line);
+    --surface-light-300: var(--line);
+    --surface-light-1000: var(--white);
+    --gradient-stop-1: #ac71ff;
+    --gradient-stop-2: #ff75cf;
+    --gradient-stop-3: #fbce3a;
+
+    /* Script page: each line type's colour (Script settings). Full strength
+       for the bar beside each line in the script, tinted for Index rows. A
+       project's own picks override these on the script page. */
+    /* Acts in the scenes' colour (on request). */
+    --script-element-act: var(--secondary-midtone-300);
+    --script-element-scene: var(--secondary-midtone-300);
+    --script-element-shot: var(--semantic-warning-500);
+    --script-element-action: var(--primary-dark-300);
+    --script-element-character: var(--accent-midtone-500);
+    --script-element-dialogue: var(--semantic-success-500);
+    --script-element-parenthetical: var(--primary-light-200);
+    --script-element-transition: var(--secondary-midtone-600);
+    --script-element-sound: var(--accent-midtone-300);
+    --script-element-music: var(--primary-midtone-300);
+    --script-element-choice: var(--accent-midtone-200);
+    --script-element-goto: var(--semantic-error-500);
+    /* Script settings: each tag type's colour (highlight and underline in
+       the script, marker in the Tags tab); the project's picks override it
+       on the script page. */
+    --script-tag-character: var(--primary-midtone-500);
+    --script-tag-animal: var(--secondary-midtone-400);
+    --script-tag-location: var(--semantic-success-500);
+    --script-tag-vehicle: var(--secondary-midtone-600);
+    --script-tag-prop: var(--semantic-warning-500);
+    --script-tag-set-dressing: var(--accent-midtone-500);
+
+    /* Brand pink CTA gradient (Figma "PzazButton" primary action). It
+       carries white text, so the strong pink (readable), not the logo's. */
+    --cta-gradient-from: var(--pink-strong);
+    --cta-gradient-to: var(--pink-strong);
+
+    --billing-card-shadow:
+        0 10px 15px -3px rgb(32 18 77 / 0.08),
+        0 4px 6px -2px rgb(32 18 77 / 0.04);
+
+    /* Third-party social sign-in brand colours (fixed by Google/Apple brand
+       guidelines — kept as tokens so no colour literal lives at a call site). */
+    --social-google-bg: #5184ec;
+    --social-apple-bg: #000000;
+    --social-facebook-bg: #1877f2;
+
+    --text-h: var(--primary-dark-800);
+    --link: var(--purple);
+    --tag-style-bg: #bcf3fb;
+    --backdrop: #000000;
+    /* The black DELETED label on a deleted shot's row in the shotlist. */
+    --shotlist-deleted-label: #000000;
+    --knob-shadow: rgba(0, 0, 0, 0.26);
+    --bg: var(--surface-light-50);
+    --border: var(--line);
+    --code-bg: var(--surface-light-200);
+    --accent: oklch(0.97 0 0);
+    --accent-bg: color-mix(in srgb, var(--accent-midtone-500) 12%, transparent);
+    --accent-border: color-mix(
+        in srgb,
+        var(--accent-midtone-500) 45%,
+        transparent
+    );
+    --social-bg: color-mix(in srgb, var(--surface-light-200) 50%, transparent);
+    --shadow:
+        rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+    /* Drop-down menus and pop-overs (kebab menus, selectors). */
+    --menu-shadow: 0 0 5px rgba(152, 155, 160, 0.5);
+    --sans: 'Lato', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+    --heading: 'Lato', ui-sans-serif, system-ui, sans-serif;
+    --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+    font: 18px/145% var(--sans);
+    color-scheme: light;
+    /* Body text, through the older name so saved themes still recolour it. */
+    color: var(--primary-dark-800);
+    background: var(--bg);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+
+    @media (max-width: 1024px) {
+        font-size: 16px;
+    }
+
+    --background: var(--surface-light-50);
+    --foreground: var(--primary-dark-800);
+    --card: var(--full-white);
+    --card-foreground: var(--primary-dark-800);
+    --popover: var(--full-white);
+    --popover-foreground: var(--primary-dark-800);
+    --primary: var(--primary-midtone-500);
+    --primary-foreground: var(--full-white);
+    --secondary: var(--secondary-midtone-300);
+    --secondary-foreground: var(--primary-dark-800);
+    --muted: var(--surface-light-200);
+    --muted-foreground: var(--primary-dark-300);
+    --accent-foreground: var(--primary-dark-800);
+    --destructive: var(--error);
+    --input: var(--surface-light-300);
+    --ring: var(--primary-midtone-500);
+    --chart-1: var(--primary-midtone-500);
+    --chart-2: var(--secondary-midtone-400);
+    --chart-3: var(--accent-midtone-500);
+    --chart-4: var(--semantic-success-500);
+    --chart-5: var(--semantic-warning-500);
+    --radius: 0.625rem;
+    --sidebar: var(--surface-light-100);
+    --sidebar-foreground: var(--primary-dark-800);
+    --sidebar-primary: var(--primary-midtone-500);
+    --sidebar-primary-foreground: var(--full-white);
+    --sidebar-accent: var(--primary-light-100);
+    --sidebar-accent-foreground: var(--primary-dark-800);
+    --sidebar-border: var(--surface-light-300);
+    --sidebar-ring: var(--primary-midtone-500);
+
+    /* Hint boxes (PzazHint): tints of the theme's own colours over whatever
+       surface they sit on, so every theme (light or dark) gets a fitting box.
+       Admin themes can still override any of them. */
+    --hint-bg: color-mix(in srgb, var(--accent-midtone-500) 10%, transparent);
+    --hint-border: color-mix(
+        in srgb,
+        var(--accent-midtone-500) 35%,
+        transparent
+    );
+    --hint-foreground: var(--foreground);
+    --hint-icon: var(--accent-midtone-500);
+    --hint-warning-bg: color-mix(
+        in srgb,
+        var(--warning-bright) 12%,
+        transparent
+    );
+    --hint-warning-border: color-mix(
+        in srgb,
+        var(--warning-bright) 45%,
+        transparent
+    );
+    --hint-warning-foreground: var(--foreground);
+    --hint-warning-icon: var(--warning);
+    --hint-success-bg: color-mix(
+        in srgb,
+        var(--success-bright) 12%,
+        transparent
+    );
+    --hint-success-border: color-mix(
+        in srgb,
+        var(--success-bright) 45%,
+        transparent
+    );
+    --hint-success-foreground: var(--foreground);
+    --hint-success-icon: var(--success);
+}
+
+/* Dark themes (preboot.ts sets data-theme-tone="dark" when the theme's white
+   is dark) keep their own status colours: light ones that read on dark, and
+   dark tints. Info isn't set by any theme and stays as it is. */
+:root[data-theme-tone='dark'] {
+    --error: var(--semantic-error-500);
+    --error-bright: var(--semantic-error-500);
+    --warning: var(--semantic-warning-500);
+    --warning-bright: var(--semantic-warning-500);
+    --warning-tint: var(--semantic-warning-50);
+    --success: var(--semantic-success-500);
+    --success-bright: var(--semantic-success-500);
+    --success-tint: var(--semantic-success-50);
+}
+
+/* The onboarding card follows a dark theme (its white is dark, its ink
+   light) instead of staying white. */
+:root[data-theme-tone='dark'] {
+    --onb-ink: var(--ink);
+    --onb-muted: var(--text-muted);
+    --onb-line: var(--line);
+    --onb-card: var(--white);
+    --onb-accent: var(--pink-strong);
+}
+
+/* Follow each theme's --surface-light-100 / --primary-dark-900, so light
+   themes (light ones) keep their own colours.
+   Dark themes flip those two (light surface goes dark, dark purple goes
+   light), so the lightness is clamped: the soft white never goes darker than
+   0.9 and the dark surface never lighter than 0.35. Light themes' values are
+   already inside those bounds and come out unchanged. */
+@supports (color: oklch(from red l c h)) {
+    :root {
+        --on-dark-soft: oklch(from var(--surface-light-100) max(l, 0.9) c h);
+        --dark-surface: oklch(from var(--primary-dark-900) min(l, 0.35) c h);
+    }
+}
+
+/* The app is a fixed-height shell: #root fills the viewport and all
+ * scrolling happens inside app-managed panels. Nothing should ever scroll
+ * <html>/<body>. Sonner's toaster renders a position:fixed container that,
+ * at fractional zoom (e.g. 125%), rounds a hair past the viewport edge and
+ * pushes a page-level scrollbar onto <html> — a fixed element escapes
+ * #root's overflow clip, so it must be contained at the document root. */
+html,
+body {
+    height: 100svh;
+    overflow: clip;
+}
+
+#root {
+    max-width: 100%;
+    height: 100svh;
+    overflow: clip;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+/* Element-level typographic defaults live in @layer base so Tailwind
+ * utilities (e.g. m-0, leading-none) override them. Unlayered rules would
+ * otherwise win over layered utilities regardless of specificity, which made
+ * `<h2 class="m-0">` keep this bottom margin. */
+@layer base {
+    h1,
+    h2 {
+        font-family: var(--heading), serif;
+        font-weight: 700;
+    }
+
+    /* As `text-title` and `text-section`. */
+    h1 {
+        font-size: 24px;
+        line-height: 32px;
+        letter-spacing: 0;
+        margin: 20px 0;
+    }
+
+    h2 {
+        font-size: 20px;
+        line-height: 28px;
+        letter-spacing: 0;
+        margin: 0 0 8px;
+    }
+
+    p {
+        margin: 0;
+    }
+
+    /* Around client pages and people's own content (src/test/kept-type.mjs):
+       the letter spacing and headings they have always had, set here so they
+       don't move with the app's text styles. */
+    .type-kept {
+        letter-spacing: 0.01rem;
+    }
+
+    :where(.type-kept) h1,
+    :where(.type-kept) h2 {
+        font-family: var(--heading), serif;
+        font-weight: 500;
+    }
+
+    :where(.type-kept) h1 {
+        font-size: 36px;
+        line-height: inherit;
+        letter-spacing: -1.68px;
+        margin: 20px 0;
+    }
+
+    :where(.type-kept) h2 {
+        font-size: 18px;
+        line-height: 118%;
+        letter-spacing: -0.24px;
+        margin: 0 0 8px;
+    }
+}
+
+code,
+.counter {
+    font-family: var(--mono), serif;
+    display: inline-flex;
+    border-radius: 4px;
+    color: var(--text-h);
+}
+
+code {
+    font-size: 14px;
+    line-height: 20px;
+    padding: 4px 8px;
+    background: var(--code-bg);
+}
+
+@theme inline {
+    /* The palette (bg-ink, text-text-muted, border-line, …). */
+    --color-ink: var(--ink);
+    --color-purple: var(--purple);
+    --color-purple-soft: var(--purple-soft);
+    --color-lilac: var(--lilac);
+    --color-paper: var(--paper);
+    --color-pink: var(--pink);
+    --color-pink-strong: var(--pink-strong);
+    --color-pink-tint: var(--pink-tint);
+    --color-white: var(--white);
+    --color-text: var(--text);
+    --color-text-muted: var(--text-muted);
+    --color-subtle: var(--subtle);
+    --color-line: var(--line);
+    /* The onboarding card. */
+    --color-onb-ink: var(--onb-ink);
+    --color-onb-muted: var(--onb-muted);
+    --color-onb-line: var(--onb-line);
+    --color-onb-card: var(--onb-card);
+    --color-onb-accent: var(--onb-accent);
+    /* Client pages only (src/test/kept-type.mjs): the app's headings are Lato. */
+    --font-heading: var(--font-sans);
+    --font-mono: 'JetBrains Mono Variable', monospace;
+    --font-screenplay: 'Courier Prime', 'Courier New', monospace;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+
+    /* Palette → Tailwind: bg-*, text-*, border-*, ring-*, fill-*, stroke-* */
+    --color-on-dark: var(--on-dark);
+    --color-on-dark-soft: var(--on-dark-soft);
+    --color-accent-pink-tint: var(--accent-pink-tint);
+    --color-render-wait-navy-2: var(--render-wait-navy-2);
+    --color-render-wait-tag: var(--render-wait-tag);
+    --color-dark-surface: var(--dark-surface);
+    --color-side-menu: var(--side-menu);
+    --color-accent-dark-300: color-mix(
+        in srgb,
+        var(--primary-dark-300) 50%,
+        transparent
+    );
+    --color-accent-dark-500: color-mix(
+        in srgb,
+        var(--primary-midtone-500) 50%,
+        transparent
+    );
+    --color-accent-light-50: var(--accent-light-50);
+    --color-chat-own-bubble: var(--chat-own-bubble);
+    --color-accent-light-500: color-mix(
+        in srgb,
+        var(--semantic-error-500) 80%,
+        transparent
+    );
+    --color-accent-light-1000: color-mix(
+        in srgb,
+        var(--surface-light-1000) 50%,
+        transparent
+    );
+    --color-accent-midtone-300: var(--accent-midtone-300);
+    --color-tag-style-bg: var(--tag-style-bg);
+    --color-backdrop: var(--backdrop);
+    --color-shotlist-deleted-label: var(--shotlist-deleted-label);
+    --color-knob-shadow: var(--knob-shadow);
+    --color-error: var(--error);
+    --color-error-bright: var(--error-bright);
+    --color-warning: var(--warning);
+    --color-warning-bright: var(--warning-bright);
+    --color-warning-tint: var(--warning-tint);
+    --color-success: var(--success);
+    --color-success-bright: var(--success-bright);
+    --color-success-tint: var(--success-tint);
+    --color-info: var(--info);
+    --color-info-bright: var(--info-bright);
+    --color-info-tint: var(--info-tint);
+    --color-shot-number-tag: var(--shot-number-tag);
+    --color-shot-number-tag-ink: var(--shot-number-tag-ink);
+    --color-pre-render-warning: var(--pre-render-warning);
+    --color-drawing-black: var(--drawing-black);
+    --color-drawing-pink: var(--drawing-pink);
+    --color-drawing-purple: var(--drawing-purple);
+    --color-drawing-red: var(--drawing-red);
+    --color-drawing-green: var(--drawing-green);
+    --color-drawing-blue: var(--drawing-blue);
+    --color-studio-map-panel: var(--studio-map-panel);
+    --color-studio-map-inset: var(--studio-map-inset);
+    --color-studio-map-screen: var(--studio-map-screen);
+    --color-studio-map-line: var(--studio-map-line);
+    --color-studio-map-swatch-1: var(--studio-map-swatch-1);
+    --color-studio-map-swatch-2: var(--studio-map-swatch-2);
+    --color-studio-map-swatch-3: var(--studio-map-swatch-3);
+    --color-studio-map-swatch-4: var(--studio-map-swatch-4);
+    --color-comment-highlight: var(--comment-highlight);
+    --color-comment-highlight-active: var(--comment-highlight-active);
+    --color-presence-1: var(--presence-1);
+    --color-presence-2: var(--presence-2);
+    --color-presence-3: var(--presence-3);
+    --color-presence-4: var(--presence-4);
+    --color-presence-5: var(--presence-5);
+    --color-presence-6: var(--presence-6);
+    --color-presence-7: var(--presence-7);
+    --color-presence-8: var(--presence-8);
+    --color-hint: var(--hint-bg);
+    --color-hint-border: var(--hint-border);
+    --color-hint-foreground: var(--hint-foreground);
+    --color-hint-icon: var(--hint-icon);
+    --color-hint-warning: var(--hint-warning-bg);
+    --color-hint-warning-border: var(--hint-warning-border);
+    --color-hint-warning-foreground: var(--hint-warning-foreground);
+    --color-hint-warning-icon: var(--hint-warning-icon);
+    --color-hint-success: var(--hint-success-bg);
+    --color-hint-success-border: var(--hint-success-border);
+    --color-hint-success-foreground: var(--hint-success-foreground);
+    --color-hint-success-icon: var(--hint-success-icon);
+    --color-manage-green: var(--manage-green);
+    --color-manage-green-hover: var(--manage-green-hover);
+    --color-alpha-star: var(--alpha-star);
+    --color-beta-star: var(--beta-star);
+    --color-test-star: var(--test-star);
+    --color-orbit-azimuth: var(--orbit-azimuth);
+    --color-orbit-elevation: var(--orbit-elevation);
+    --color-orbit-distance: var(--orbit-distance);
+    --color-script-element-act: var(--script-element-act);
+    --color-script-element-scene: var(--script-element-scene);
+    --color-script-element-shot: var(--script-element-shot);
+    --color-script-element-action: var(--script-element-action);
+    --color-script-element-character: var(--script-element-character);
+    --color-script-element-dialogue: var(--script-element-dialogue);
+    --color-script-element-parenthetical: var(--script-element-parenthetical);
+    --color-script-element-transition: var(--script-element-transition);
+    --color-script-element-sound: var(--script-element-sound);
+    --color-script-element-music: var(--script-element-music);
+    --color-script-element-choice: var(--script-element-choice);
+    --color-script-element-goto: var(--script-element-goto);
+    --color-script-tag-character: var(--script-tag-character);
+    --color-script-tag-animal: var(--script-tag-animal);
+    --color-script-tag-location: var(--script-tag-location);
+    --color-script-tag-vehicle: var(--script-tag-vehicle);
+    --color-script-tag-prop: var(--script-tag-prop);
+    --color-script-tag-set-dressing: var(--script-tag-set-dressing);
+    --color-gradient-stop-1: var(--gradient-stop-1);
+    --color-gradient-stop-2: var(--gradient-stop-2);
+    --color-gradient-stop-3: var(--gradient-stop-3);
+    --color-cta-gradient-from: var(--cta-gradient-from);
+    --color-cta-gradient-to: var(--cta-gradient-to);
+    --shadow-billing-card: var(--billing-card-shadow);
+    --color-social-google-bg: var(--social-google-bg);
+    --color-social-apple-bg: var(--social-apple-bg);
+    --color-social-facebook-bg: var(--social-facebook-bg);
+
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+    /* Pill end for a 108px-tall row (the pre-signup banner: 74px CTA + 2x16px
+       padding + border) -> rounded-r-pill-end. Unlike rounded-*-full it stays
+       <= half the height, so the browser doesn't scale the other corners down
+       with it (CSS shrinks every radius once adjacent ones overflow a side). */
+    --radius-pill-end: calc(var(--radius) * 5.4);
+
+    --shadow-menu: var(--menu-shadow);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    /* Every plain (browser-drawn) scroll bar in the app: thin, in the same
+       brand purple as PzazScrollArea's thumb. The colour is inherited, so
+       it is set once on html; the width isn't, so every element gets it
+       (utilities such as `[scrollbar-width:none]` still override it). The
+       palette token keeps it themeable. Browsers draw these bars
+       themselves and offer no hover colour for them. */
+    html {
+        scrollbar-color: var(--primary-light-200) transparent;
+    }
+    * {
+        scrollbar-width: thin;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+.pzaz-gradient-border {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(var(--full-white), var(--full-white)) padding-box,
+        linear-gradient(
+                135deg,
+                var(--gradient-stop-1) 0%,
+                var(--gradient-stop-2) 45%,
+                var(--gradient-stop-3) 100%
+            )
+            border-box;
+}
+
+/* The app's text styles: size, line height, weight and letter spacing in one
+   class. A `leading-*`, `font-*` or `tracking-*` next to one still wins.
+   Written out in px rather than through --text-*: chat's hosts get these
+   blocks without the app's sizes.
+   A new name also goes in `cn` (shared/lib/utils.ts), or it's taken for
+   a colour. */
+@utility text-figure {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 900;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+@utility text-title {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+@utility text-section {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+@utility text-subsection {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+@utility text-body-lg {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+@utility text-button-lg {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+@utility text-body {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+@utility text-body-strong {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+@utility text-button {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+@utility text-small {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+@utility text-small-strong {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+@utility text-label {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* Locked: small icon tabs (with `font-medium`), the rail's credit ring and the
+   breadcrumb's type label (with `leading-3`), and nothing else. The letter
+   spacing is in rem, so it stays 0.18px on wide screens and 0.16px below. */
+@utility text-micro-locked {
+    font-size: 9px;
+    line-height: 1;
+    font-weight: 400;
+    letter-spacing: 0.01rem;
+}
+
+/* Chat's button press (docs/builder/chat-motion.md): pressed, it sinks
+   quickly; let go, it springs back with a slight overshoot. Set
+   --chat-press-scale for a softer press (wide rows). Off with reduced
+   motion; disabled buttons don't move. */
+@utility chat-press {
+    /* Also through --tw-duration/--tw-ease, which the buttons' own
+       transition-* utilities read, so the spring wins either way. */
+    --tw-duration: 260ms;
+    --tw-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition-property:
+        scale, translate, background-color, color, border-color;
+    transition-duration: 260ms;
+    transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    @media (prefers-reduced-motion: no-preference) {
+        &:active:not(:disabled) {
+            scale: var(--chat-press-scale, 0.9);
+            --tw-duration: 90ms;
+            --tw-ease: ease-out;
+            transition-duration: 90ms;
+            transition-timing-function: ease-out;
+        }
+    }
+}
+
+/* Always-visible scroll bars (e.g. the animatic timeline): macOS otherwise
+   hides them until you scroll, so a long track list looks cut off. Styling
+   the WebKit bar makes Chrome/Safari draw a permanent one; Firefox gets the
+   standard properties. */
+@utility scrollbar-visible {
+    &::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+        background-color: var(--primary-light-200);
+        border: 2px solid transparent;
+        border-radius: 9999px;
+        background-clip: content-box;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+        background-color: var(--primary-midtone-500);
+    }
+    &::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+    @supports not selector(::-webkit-scrollbar) {
+        scrollbar-width: thin;
+        scrollbar-color: var(--primary-light-200) transparent;
+    }
+    /* Chrome ignores the WebKit styles above while `scrollbar-color` or
+       `scrollbar-width` is set, and the app-wide ones (@layer base) reach
+       here too: hand this bar back to them. */
+    @supports selector(::-webkit-scrollbar) {
+        scrollbar-color: auto;
+        scrollbar-width: auto;
+    }
+}
+
+/* Drawio's look: white, light greys, black text and one blue accent, in the
+   computer's own font. The drawing colours stay real colours to draw with. */
+:root {
+    --ink: #18181b;
+    --purple: #2563eb;
+    --purple-soft: #93c5fd;
+    --lilac: #e4e4e7;
+    --paper: #f4f4f5;
+    --pink: #f87171;
+    --pink-strong: #dc2626;
+    --pink-tint: #fee2e2;
+    --text: #27272a;
+    --text-muted: #71717a;
+    --subtle: #a1a1aa;
+    --line: #e4e4e7;
+    --side-menu: #18181b;
+    --onb-ink: #18181b;
+    --onb-muted: #71717a;
+    --onb-line: #e4e4e7;
+    --onb-accent: #2563eb;
+    --primary-dark-300: #71717a;
+    --primary-dark-800: #27272a;
+    --primary-dark-900: #18181b;
+    --primary-light-100: #e4e4e7;
+    --primary-light-200: #d4d4d8;
+    --primary-midtone-500: #2563eb;
+    --secondary-midtone-300: #e4e4e7;
+    --secondary-midtone-400: #d4d4d8;
+    --secondary-midtone-600: #2563eb;
+    --accent-midtone-500: #2563eb;
+    --surface-light-50: #ffffff;
+    --surface-light-100: #f4f4f5;
+    --surface-light-200: #e4e4e7;
+    --surface-light-300: #e4e4e7;
+    --gradient-stop-1: #2563eb;
+    --gradient-stop-2: #2563eb;
+    --gradient-stop-3: #2563eb;
+    --cta-gradient-from: #2563eb;
+    --cta-gradient-to: #2563eb;
+    --drawing-pink: #db2777;
+    --drawing-purple: #7c3aed;
+    --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --heading: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@supports (color: oklch(from red l c h)) {
+    :root {
+        --on-dark-soft: #f4f4f5;
+        --dark-surface: #18181b;
+    }
+}
