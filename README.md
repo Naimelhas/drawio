@@ -8,7 +8,9 @@ There's no account, no server and nothing to sign in to. The drawing is
 kept in your browser (IndexedDB) between visits, and Download saves it to
 your computer as `drawio-YYYY-MM-DD.png`.
 
-**[Try it in your browser](https://naimelhas.github.io/drawio/)**
+<p align="center">
+  <a href="https://naimelhas.github.io/drawio/"><img src="docs/try-drawio-banner.svg" alt="Try Drawio in your browser: open the live demo" width="100%"></a>
+</p>
 
 ![A drawing of a palm tree, dunes, birds and a sun in Drawio, with the tool panel on the right and the brushes below the frame](docs/screenshots/drawing.png)
 
