@@ -8,6 +8,49 @@ There's no account, no server and nothing to sign in to. The drawing is
 kept in your browser (IndexedDB) between visits, and Download saves it to
 your computer as `drawio-YYYY-MM-DD.png`.
 
+![A drawing of a palm tree, dunes, birds and a sun in Drawio, with the tool panel on the right and the brushes below the frame](docs/screenshots/drawing.png)
+
+## Features
+
+### Seven brushes
+
+Pencils, a paintbrush, a fineliner, a fountain pen, a marker and an eraser sit
+under the frame. Each one has its own size, colour, opacity and steady-line
+settings, and can draw thicker when you press harder on a pen or touchscreen.
+
+![The brush settings panel for the fineliner: size, colour, opacity, steady line and pressure](docs/screenshots/brush-settings.png)
+
+### Shapes
+
+Click a shape, or drag it onto the frame: circle, square, triangle, half
+circle, rectangle, pentagon and hexagon, cut as if from paper. Click a shape
+on the frame to change its colours and outline.
+
+![The shapes panel with seven paper shapes](docs/screenshots/shapes.png)
+
+### Text
+
+Type in the panel or straight on the frame, then drag the text to move it or
+its corner to resize it. Pick from lettering and plain fonts, a size, a weight
+and a colour. Each text sits on its own layer.
+
+![A purple "Your text" title in the Bangers font, with the text panel open](docs/screenshots/text.png)
+
+### Guides and a reference picture
+
+Turn on the rule of thirds, a safe frame, a perspective grid with vanishing
+points you can move, or mirrored drawing. Pin a reference picture beside the
+frame to draw from.
+
+![The guides panel with rule of thirds, safe frame, perspective grid and image reference turned on](docs/screenshots/guides.png)
+
+### Layers
+
+Add, hide, lock and delete layers from the Layers panel, and undo or redo any
+step.
+
+![A two-point perspective grid with a pinned reference sketch and the Layers panel open](docs/screenshots/perspective-and-reference.png)
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 20.19 or later (or 22.12 and later).
