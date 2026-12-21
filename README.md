@@ -8,6 +8,8 @@ There's no account, no server and nothing to sign in to. The drawing is
 kept in your browser (IndexedDB) between visits, and Download saves it to
 your computer as `drawio-YYYY-MM-DD.png`.
 
+**[Try it in your browser](https://naimelhas.github.io/drawio/)**
+
 ![A drawing of a palm tree, dunes, birds and a sun in Drawio, with the tool panel on the right and the brushes below the frame](docs/screenshots/drawing.png)
 
 ## Features
@@ -88,7 +90,9 @@ git push -u origin main
 
 `node_modules/` and `dist/` are left out by `.gitignore`.
 
-**As a website.** Upload `dist/` to any static host (GitHub Pages, Netlify,
+**As a website.** The workflow in `.github/workflows/pages.yml` builds the
+site and puts it on GitHub Pages each time `main` changes. Turn it on once in
+the repository's Settings > Pages, with Source set to GitHub Actions. Or upload `dist/` to any static host (GitHub Pages, Netlify,
 Cloudflare Pages, Vercel…). Built for a sub-folder, such as GitHub Pages'
 `https://<you>.github.io/drawio/`, give the folder when building:
 
